@@ -52,11 +52,17 @@ body{font:300 18px/1.65 'Jost',system-ui,sans-serif;overflow:hidden;-webkit-tap-
 .s3{background-image:url(assets/stage3.jpg),linear-gradient(180deg,#05080f 0%,#0b1220 50%,#111a2c 100%)}
 .s4{background-image:url(assets/stage4.jpg),linear-gradient(180deg,#0b1024 0%,#1e2140 55%,#4b3a5c 85%,#7a5260 100%)}
 .s5{background-image:url(assets/stage5.jpg),linear-gradient(180deg,#2b2444 0%,#7a4a63 40%,#d27c5c 72%,#f3c46a 100%)}
-/* Phones and other tall screens show only a slice of each wide scene:
-   --fx chooses which part stays in view (0% = left edge, 100% = right edge). */
+/* Phones and other tall screens use the vertical scenes (stage1-VERT.mp4/.png ...).
+   If a vertical video can't load, the wide one plays instead, and --fx chooses which
+   slice of it stays in view (0% = left edge, 100% = right edge). */
 @media (max-aspect-ratio:1/1){
-  .scene{background-position:var(--fx,50%) center}
+  .s1{background-image:url(assets/stage1-VERT.png),linear-gradient(180deg,#241634 0%,#4b2a4e 45%,#9a5560 75%,#e0915e 100%)}
+  .s2{background-image:url(assets/stage2-VERT.png),linear-gradient(180deg,#120f24 0%,#251d3d 50%,#4a3352 85%,#6b4558 100%)}
+  .s3{background-image:url(assets/stage3-VERT.png),linear-gradient(180deg,#05080f 0%,#0b1220 50%,#111a2c 100%)}
+  .s4{background-image:url(assets/stage4-VERT.png),linear-gradient(180deg,#0b1024 0%,#1e2140 55%,#4b3a5c 85%,#7a5260 100%)}
+  .s5{background-image:url(assets/stage5-VERT.png),linear-gradient(180deg,#2b2444 0%,#7a4a63 40%,#d27c5c 72%,#f3c46a 100%)}
   .scene video{object-position:var(--fx,50%) center}
+  .scene video.vert{object-position:50% center}
   .s1{--fx:28%}  /* the traveler and her lantern on the path */
   .s2{--fx:20%}  /* her face turned to the stars */
   .s3{--fx:37%}  /* her face and hands warming at the fire, lantern beside her */
@@ -492,6 +498,7 @@ for (let i = 0; i < 110; i++) {
 
 /* ---------- Clips (each falls back to its still, then the gradient) ---------- */
 const scenes = [...document.querySelectorAll('.scene')];
+const tallScreen = matchMedia('(max-aspect-ratio: 1/1)');
 scenes.forEach((sc, i) => {
   if (reduced) return;
   const v = document.createElement('video');
@@ -502,9 +509,27 @@ scenes.forEach((sc, i) => {
   v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true');
   v.preload = i === 0 ? 'auto' : 'metadata';
   v.addEventListener('canplay', () => v.classList.add('ready'));
-  v.addEventListener('error', () => v.remove());
-  v.src = `assets/stage${i + 1}.mp4`;
+  v.addEventListener('error', () => {
+    // a vertical clip that can't load falls back to the wide one; a wide one that can't load leaves the still
+    if (v.classList.contains('vert')) setClip(v, i, false); else v.remove();
+  });
+  setClip(v, i, tallScreen.matches);
   sc.appendChild(v);
+});
+/* Phones and other tall screens get the vertical clips; computers keep the wide ones. */
+function setClip(v, i, vert) {
+  const src = `assets/stage${i + 1}${vert ? '-VERT' : ''}.mp4`;
+  if (v.getAttribute('src') === src) return;
+  v.classList.toggle('vert', vert);
+  v.classList.remove('ready');
+  v.src = src;
+}
+tallScreen.addEventListener?.('change', e => {
+  scenes.forEach((sc, i) => {
+    const v = sc.querySelector('video'); if (!v) return;
+    setClip(v, i, e.matches);
+    if (sc.classList.contains('on') && !v.dataset.once) v.play().catch(() => {});
+  });
 });
 function showScene(i) {
   scenes.forEach((sc, j) => {
