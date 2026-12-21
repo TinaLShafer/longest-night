@@ -52,6 +52,17 @@ body{font:300 18px/1.65 'Jost',system-ui,sans-serif;overflow:hidden;-webkit-tap-
 .s3{background-image:url(assets/stage3.jpg),linear-gradient(180deg,#05080f 0%,#0b1220 50%,#111a2c 100%)}
 .s4{background-image:url(assets/stage4.jpg),linear-gradient(180deg,#0b1024 0%,#1e2140 55%,#4b3a5c 85%,#7a5260 100%)}
 .s5{background-image:url(assets/stage5.jpg),linear-gradient(180deg,#2b2444 0%,#7a4a63 40%,#d27c5c 72%,#f3c46a 100%)}
+/* Phones and other tall screens show only a slice of each wide scene:
+   --fx chooses which part stays in view (0% = left edge, 100% = right edge). */
+@media (max-aspect-ratio:1/1){
+  .scene{background-position:var(--fx,50%) center}
+  .scene video{object-position:var(--fx,50%) center}
+  .s1{--fx:28%}  /* the traveler and her lantern on the path */
+  .s2{--fx:20%}  /* her face turned to the stars */
+  .s3{--fx:37%}  /* her face and hands warming at the fire, lantern beside her */
+  .s4{--fx:24%}  /* her face lifted toward the moon */
+  .s5{--fx:27%}  /* her face and hands writing at the desk */
+}
 .shade{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 75% 60% at 50% 50%,rgba(5,8,16,.68) 0%,rgba(5,8,16,.4) 55%,rgba(5,8,16,.3) 100%);opacity:0;transition:opacity 3s ease}
 .shade.on{opacity:1}
 .stars{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity 4s ease}
@@ -157,6 +168,11 @@ button:focus-visible,textarea:focus-visible{outline:2px solid rgba(240,192,96,.8
 .envelope.open .flap{transform:rotateX(178deg)}
 .envelope .inscription{position:absolute;left:0;right:0;bottom:12%;text-align:center;font:italic 400 clamp(15px,3.6vw,19px)/1.35 'IM Fell English',serif;color:#5a3f28;padding:0 10%;z-index:1}
 .sealSpot{position:absolute;left:50%;top:60%;width:92px;height:92px;transform:translate(-50%,-50%);z-index:3;background:none;border:0;border-radius:50%;cursor:pointer;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* Small screens: a slightly smaller seal sits higher, on the point of the flap, clear of the inscription */
+@media (max-width:520px){
+  .sealSpot{top:50%;transform:translate(-50%,-50%) scale(.8)}
+  .envelope .inscription{bottom:7%}
+}
 .sealSpot .target{position:absolute;inset:18px;border-radius:50%;border:1px dashed rgba(140,29,29,.45);box-shadow:0 0 18px rgba(240,192,96,.35);animation:breathe 4.5s ease-in-out infinite}
 .sealSpot.done .target,.sealSpot.pressing .target{display:none}
 .sealSpot svg.wax{position:absolute;inset:6px;width:80px;height:80px;transform:scale(var(--s,0));transition:transform .25s ease-out;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45))}
@@ -181,6 +197,11 @@ button:focus-visible,textarea:focus-visible{outline:2px solid rgba(240,192,96,.8
 .note{font-size:14px;color:var(--faint);text-align:center;min-height:1.4em;margin-top:6px}
 .sig{text-align:center;font-size:13px;letter-spacing:.08em;color:var(--faint);margin-top:30px}
 .foot{text-align:center;margin:40px auto 0;max-width:440px;font:400 12.5px/1.65 'Jost',sans-serif;letter-spacing:.03em;color:rgba(245,240,232,.62)}
+/* Title screen: title and light in the middle, credits resting near the bottom */
+#stageThreshold{padding-bottom:max(18px,calc(env(safe-area-inset-bottom) + 12px))}
+#stageThreshold .inner>.r:first-child{margin-top:auto}
+#stageThreshold .inner>.footR{margin-top:auto}
+#stageThreshold .footR .foot{margin-top:48px}
 .foot p{margin:0}
 .foot .made{color:rgba(245,240,232,.78)}
 .foot a{color:var(--gold-light);text-decoration:none;border-bottom:1px solid rgba(240,192,96,.35);padding:4px 0}
@@ -640,7 +661,8 @@ const lamp = () => `<div class="lamp" aria-hidden="true">${$('lanternTpl').inner
 
 const thresholdHTML = `<section class="stage" id="stageThreshold" aria-label="Threshold"><div class="inner">
   ${R(`<p class="time">${esc(CONTENT.dateLine)}</p><h1 class="title">The <i>Longest</i> Night</h1><p class="subtitle">${esc(CONTENT.subtitle)}</p>`)}
-  ${R(`<button class="beginBtn" id="beginBtn"><span class="glow" aria-hidden="true"></span>${esc(CONTENT.begin)}</button><p class="whisper">${esc(CONTENT.soundNote)}</p>${footHTML()}`)}
+  ${R(`<button class="beginBtn" id="beginBtn"><span class="glow" aria-hidden="true"></span>${esc(CONTENT.begin)}</button><p class="whisper">${esc(CONTENT.soundNote)}</p>`)}
+  ${R(footHTML(), 'footR')}
 </div></section>`;
 
 function captionsHTML(lines, cues) {
